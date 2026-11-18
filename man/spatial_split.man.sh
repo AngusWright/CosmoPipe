@@ -21,6 +21,9 @@ function _description {
   echo '# catalogue, by splitting spatially on the provided '
   echo '# RA/DEC column names, and trying to make keep to '
   echo '# the requested aspect ratio'
+  echo '# When NSPLITKEEP differs from NSPLIT, select only non-empty splits'
+  echo '# with at least half the median non-empty source count.'
+  echo '# Fail if fewer than NSPLITKEEP qualify; discarded bin IDs are zero.'
   echo "#"
   echo "# Function takes input data:"
   echo "# `_inp_data`"
@@ -78,4 +81,3 @@ function _unset_functions {
 #}}}
 
 #Additional Functions 
-

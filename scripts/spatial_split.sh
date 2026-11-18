@@ -7,6 +7,8 @@
 #
 #=========================================
 
+set -e
+
 #Define the output filename 
 input="@DB:DATAHEAD@"
 output=${input}
@@ -55,4 +57,3 @@ done
 
 #Update the datahead 
 _replace_datahead "${input}" "${outlist_trunc}"
-

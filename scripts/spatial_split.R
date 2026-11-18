@@ -45,8 +45,8 @@ while (length(inputs)!=0) {
     #Read the number of splits /*fold*/ {{{
     inputs<-inputs[-1]
     nsplit<-as.integer(inputs[1])
-    if (!is.finite(nsplit)) { 
-      stop(paste("Provided number of splits is not a finite integer:",inputs[1]))
+    if (!is.finite(nsplit) || nsplit<1 || nsplit!=as.numeric(inputs[1])) {
+      stop(paste("Provided number of splits is not a positive finite integer:",inputs[1]))
     }
     inputs<-inputs[-1]
     #/*fold*/}}}
@@ -54,10 +54,8 @@ while (length(inputs)!=0) {
     #Read the number of splits /*fold*/ {{{
     inputs<-inputs[-1]
     nsplitkeep<-as.integer(inputs[1])
-    if (!is.finite(nsplitkeep)) { 
-      stop(paste("Provided number of splits-to-keep is not a finite integer:",inputs[1]))
-    } else if (nsplitkeep==0) { 
-      stop(paste("Provided number of splits-to-keep is zero?!"))
+    if (!is.finite(nsplitkeep) || nsplitkeep<1 || nsplitkeep!=as.numeric(inputs[1])) {
+      stop(paste("Provided number of splits-to-keep is not a positive finite integer:",inputs[1]))
     }
     inputs<-inputs[-1]
     #/*fold*/}}}
@@ -68,8 +66,8 @@ while (length(inputs)!=0) {
     if (!is.finite(asp)) { 
       stop(paste("Provided target aspect-ratio is not finite:",inputs[1]))
     }
-    if (asp<0) { 
-      stop(paste("Provided target aspect-ratio is negative:",inputs[1]))
+    if (asp<=0) {
+      stop(paste("Provided target aspect-ratio is not positive:",inputs[1]))
     }
     inputs<-inputs[-1]
     #/*fold*/}}}
@@ -99,25 +97,32 @@ while (length(inputs)!=0) {
 if (!exists("nsplitkeep")) { 
   nsplitkeep<-nsplit
 }
+if (nsplitkeep>nsplit) stop("nsplitkeep cannot exceed nsplit")
 
 #Check that length of the output files is correct {{{
 if (!bins_only) { 
   if (length(output.cats)!=nsplitkeep) { 
     stop("Output file list must be of length nsplitkeep") 
-  } 
+  }
+} else if (length(output.cats)!=1L) {
+  stop("--binsonly requires exactly one output file")
 }
 #}}}
 
 #Read the input catalogue {{{
-cat<-helpRfuncs::read.file(input.cat,nrow=100)
+if (grepl("\\.(fits|cat)$",input.cat,ignore.case=TRUE)) {
+  columns<-helpRfuncs::read.colnames(input.cat)
+} else {
+  columns<-colnames(helpRfuncs::read.file(input.cat,nrow=100))
+}
 #}}}
 
 #Check that the x.name and y.name varaibles are in the catalogue 
-if ((!x.name %in% colnames(cat)) & (!y.name %in% colnames(cat))) {  
+if ((!x.name %in% columns) & (!y.name %in% columns)) {
   stop(paste("Neither",x.name,"nor",y.name,"variables are in the provided catalogue!")) 
-} else if (!x.name %in% colnames(cat)) {  
+} else if (!x.name %in% columns) {
   stop(paste(x.name,"variable is not in provided catalogue!")) 
-} else if (!y.name %in% colnames(cat)) {  
+} else if (!y.name %in% columns) {
   stop(paste(y.name,"variable is not in provided catalogue!")) 
 }
 
@@ -127,6 +132,10 @@ cat<-helpRfuncs::read.file(input.cat,cols=c(x.name,y.name))
 
 #Set up the cut object (for faster splitting) {{{
 tmp<-data.frame(x=cat[[x.name]],y=cat[[y.name]])
+if (nrow(tmp)==0L || !is.numeric(tmp$x) || !is.numeric(tmp$y) ||
+    any(!is.finite(tmp$x)) || any(!is.finite(tmp$y))) {
+  stop("Spatial coordinates must be non-empty, finite numeric columns")
+}
 #}}}
 
 #X range and Y range {{{
@@ -150,12 +159,16 @@ cat(paste0("y.range: ",'[',y.range[1],',',y.range[2],']\n'))
 #Do sphere correction? {{{
 if (sphere) { 
   cat(paste("correcting for spherical projection\n"))
-  tmp$x<-(tmp$x-median(tmp$x))*cos(tmp$y*pi/180)+median(tmp$x)
+  x.median<-median(tmp$x)
+  tmp$x<-(tmp$x-x.median)*cos(tmp$y*pi/180)+x.median
 }
 #}}}
 
 #Define the aspect ratio of the input data {{{
 data_asp=diff(range(tmp$y))/diff(range(tmp$x))
+if (!is.finite(data_asp) || data_asp<=0) {
+  stop("Spatial coordinates must span non-zero ranges in both dimensions")
+}
 cat(paste("data aspect ratio:",data_asp,"\n"))
 #}}}
 #Define the initial nsplit using requested aspect ratio {{{
@@ -201,11 +214,11 @@ if (nsplit.x==1 & nsplit.y>1) {
     cat('binning only in y (with good values only)!\nEntries with bad y values are randomly assigned to a bin!')
     bins<-rep(NA,nrow(tmp)) 
     good.y<-tmp$y!=badval
-    bins[good.y]<-with(tmp[good.y,],tapply(1:length(y),list(y=cut(y, breaks=nsplit.y,include.lowest=T))))
+    bins[good.y]<-cut(tmp$y[good.y],breaks=nsplit.y,include.lowest=TRUE,labels=FALSE)
     bins[!good.y]<-sample(1:nsplit.y,size=length(which(!good.y)),replace=T)
   } else { 
     cat('binning only in y!\n')
-    bins<-with(tmp,tapply(1:nrow(tmp),list(y=cut(y, breaks=nsplit.y,include.lowest=T))))
+    bins<-cut(tmp$y,breaks=nsplit.y,include.lowest=TRUE,labels=FALSE)
   } 
   #}}}
 } else if (nsplit.y==1 & nsplit.x>1) {
@@ -214,11 +227,11 @@ if (nsplit.x==1 & nsplit.y>1) {
     cat('binning only in x (with good values only)!\nEntries with bad x values are randomly assigned to a bin!')
     bins<-rep(NA,nrow(tmp)) 
     good.x<-tmp$x!=badval
-    bins[good.x]<-with(tmp[good.x,],tapply(1:length(x),list(x=cut(x, breaks=nsplit.x,include.lowest=T))))
+    bins[good.x]<-cut(tmp$x[good.x],breaks=nsplit.x,include.lowest=TRUE,labels=FALSE)
     bins[!good.x]<-sample(1:nsplit.x,size=length(which(!good.x)),replace=T)
   } else { 
     cat('binning only in x!\n')
-    bins<-with(tmp,tapply(1:nrow(tmp),list(x=cut(x, breaks=nsplit.x, include.lowest=T))))
+    bins<-cut(tmp$x,breaks=nsplit.x,include.lowest=TRUE,labels=FALSE)
   } 
   #}}}
 } else if (nsplit.x==1 & nsplit.y==1) {
@@ -234,53 +247,66 @@ if (nsplit.x==1 & nsplit.y>1) {
     good.x<-tmp$x!=badval
     good.y<-tmp$y!=badval
     good<-good.x & good.y 
-    bins[good]<-with(tmp[good,],tapply(1:length(x),list(x=cut(x, breaks=nsplit.x, include.lowest=T),
-                                                        y=cut(y, breaks=nsplit.y,include.lowest=T))))
+    x.bin<-cut(tmp$x[good],breaks=nsplit.x,include.lowest=TRUE,labels=FALSE)
+    y.bin<-cut(tmp$y[good],breaks=nsplit.y,include.lowest=TRUE,labels=FALSE)
+    bins[good]<-x.bin+as.integer(nsplit.x)*(y.bin-1L)
     bins[!good]<-sample(1:nsplit,size=length(which(!good)),replace=T)
   } else { 
     cat('binning in x & y\n')
-    bins<-with(tmp,tapply(1:nrow(tmp),list(x=cut(x, breaks=nsplit.x, include.lowest=T),
-                                           y=cut(y, breaks=nsplit.y,include.lowest=T))))
+    x.bin<-cut(tmp$x,breaks=nsplit.x,include.lowest=TRUE,labels=FALSE)
+    y.bin<-cut(tmp$y,breaks=nsplit.y,include.lowest=TRUE,labels=FALSE)
+    bins<-x.bin+as.integer(nsplit.x)*(y.bin-1L)
   } 
   #}}}
 }
 #}}}
 
 cat('bin occupation:\n')
-print(table(bins))
+occupation<-tabulate(bins,nbins=nsplit)
+print(as.table(setNames(occupation,seq_len(nsplit))))
 
 #Output the effective aspect ratio and number of bins {{{
 cat(paste0("asp=",nsplit.y/nsplit.x/data_asp," n=",nsplit.y*nsplit.x,'\n'))
 #}}}
 
+eligible<-occupation>0
+if (nsplitkeep!=nsplit) {
+  typical<-median(occupation[eligible])
+  minimum<-0.5*typical
+  sparse<-which(eligible & occupation<minimum)
+  if (length(sparse)) {
+    cat(paste0("Excluding low-occupation splits: ",paste(sparse,collapse=", "),
+               " (fewer than ",minimum," sources; half the non-empty median ",typical,")\n"))
+  }
+  eligible<-eligible & occupation>=minimum
+  if (sum(eligible)<nsplitkeep) {
+    stop(paste("Only",sum(eligible),"splits meet the minimum occupation of",minimum,
+               "sources, but nsplitkeep is",nsplitkeep))
+  }
+}
 
 #For each split, output the catalogue {{{
 if (bins_only) { 
   if (nsplit!=nsplitkeep) { 
-    bins_shuffle<-rep(0,length(bins)) 
-    nwritten<-0
-    for (i in sample(seq(1,nsplit.x*nsplit.y))) { #Sample randomises the order
-      sel<-which(bins==i)
-      if (length(sel)==0) { 
-        cat(paste("WARNING: split",i,"contains no sources?!\n"))
-      } else { 
-        nwritten<-nwritten+1
-        bins_shuffle[which(bins==i)]<-nwritten
-      }
-      if (nwritten==nsplitkeep) { 
-        break
-      }
-    }
-    bins<-bins_shuffle
+    split_order<-sample(seq_len(nsplit))
+    selected<-head(split_order[eligible[split_order]],nsplitkeep)
+    bin_map<-numeric(nsplit)
+    bin_map[selected]<-seq_along(selected)
+    bins<-bin_map[bins]
   }
   cat(paste("Outputting single file with bin ids!\n"))
   cat$spatial_bins<-bins
   helpRfuncs::write.file(file=output.cats[1],cat)
 } else { 
   nwritten<-0
-  for (i in sample(seq(1,nsplit.x*nsplit.y))) { #Sample randomises the order 
+  rows_by_bin<-split(seq_along(bins),bins)
+  for (i in sample(seq_len(nsplit))) { #Sample randomises the order
+    if (!eligible[i]) {
+      if (occupation[i]==0) cat(paste("WARNING: split",i,"contains no sources?!\n"))
+      next
+    }
     #Select the relevant sources {{{
-    out<-cat[which(bins==i),]
+    out<-cat[rows_by_bin[[as.character(i)]],]
     #}}}
     if (nrow(out)==0) { 
       cat(paste("WARNING: split",i,"contains no sources?!\n"))
@@ -301,4 +327,3 @@ if (bins_only) {
 #}}}
 
 #Finish
-

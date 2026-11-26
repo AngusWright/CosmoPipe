@@ -88,6 +88,10 @@ function _outputs {
 # --verbose 0 skips the startup delay. Other options require a value.
 # Both platforms use environment.yml; --condapipename overrides its name.
 # environment-plotting.yml installs ChainConsumer in RUNROOT/INSTALL/plotting-env.
+# Native LDAC tools are bundled in PACKROOT/ldactools_v1.6.1; no THELI archive
+# is required. INSTALL/theli-1.6.1/bin/MACHINE remains the compatibility path.
+# The standalone build and its license are in INSTALL/ldactools_v1.6.1, with
+# build output in INSTALL/LDAC_install.log.
 
 #Make waiting interesting with a spinner! {{{
 function _spinner {

@@ -992,6 +992,43 @@ function _incorporate_datablock {
   #(for cases where someone runs the pipeline twice in a row)
   cp ${1//.${ext}/_noblock.${ext}} ${1//.${ext}/_prehead.${ext}}
 
+  #Update the script to include the blockvars {{{
+  nloop=0
+  while [ "`grep -v "^#" ${1//.${ext}/_prehead.${ext}} | grep -c @BV: || echo`" != "0" ]
+  do 
+    for item in ${_vars}
+    do 
+      #Extract the name of the item
+      base=${item%%=*}
+      #Remove leading and trailing braces
+      item=${item/\{,/\{}
+      item=${item/\{/}
+      item=${item%\}}
+      #Add spaces
+      item=${item//,/ }
+      #Loop through entries 
+      _itemlist=''
+      for _file in ${item}
+      do 
+        #Return variable 
+        _itemfile="${_file#*=}"
+        _itemfile="${_itemfile//&/\\&}"
+        _itemfile="${_itemfile//\%/\'}"
+        _itemfile="${_itemfile//!+!/,}"
+        _itemlist="${_itemlist} ${_itemfile}"
+      done 
+      #_itemlist=`echo ${_itemlist}`
+      @P_SED_INPLACE@ "s#\\@BV:${item%%=*}\\@#${_itemlist:1}#gi" ${1//.${ext}/_prehead.${ext}}
+    done 
+    ((nloop+=1))
+    if [ ${nloop} -gt 100 ]
+    then 
+      _message "@RED@ ERROR! Infinite loop in block variable incorporation for script @DEF@${1//.${ext}}@RED@!\nA @BV:*@ variable must be missing or recursive?!@DEF@\n"
+      exit 1 
+    fi 
+  done
+  #}}}
+
   #Update the script to include the datablock {{{
   #nloop=0
   #while [ "`grep -c @DB: ${1//.${ext}/_prehead.${ext}} || echo`" != "0" ]
@@ -1041,43 +1078,6 @@ function _incorporate_datablock {
     #  exit 1 
     #fi 
   #done 
-  #}}}
-
-  #Update the script to include the blockvars {{{
-  nloop=0
-  while [ "`grep -v "^#" ${1//.${ext}/_prehead.${ext}} | grep -c @BV: || echo`" != "0" ]
-  do 
-    for item in ${_vars}
-    do 
-      #Extract the name of the item
-      base=${item%%=*}
-      #Remove leading and trailing braces
-      item=${item/\{,/\{}
-      item=${item/\{/}
-      item=${item%\}}
-      #Add spaces
-      item=${item//,/ }
-      #Loop through entries 
-      _itemlist=''
-      for _file in ${item}
-      do 
-        #Return variable 
-        _itemfile="${_file#*=}"
-        _itemfile="${_itemfile//&/\\&}"
-        _itemfile="${_itemfile//\%/\'}"
-        _itemfile="${_itemfile//!+!/,}"
-        _itemlist="${_itemlist} ${_itemfile}"
-      done 
-      #_itemlist=`echo ${_itemlist}`
-      @P_SED_INPLACE@ "s#\\@BV:${item%%=*}\\@#${_itemlist:1}#gi" ${1//.${ext}/_prehead.${ext}}
-    done 
-    ((nloop+=1))
-    if [ ${nloop} -gt 100 ]
-    then 
-      _message "@RED@ ERROR! Infinite loop in block variable incorporation for script @DEF@${1//.${ext}}@RED@!\nA @BV:*@ variable must be missing or recursive?!@DEF@\n"
-      exit 1 
-    fi 
-  done
   #}}}
 
   #If we do not have a CosmoSIS file {{{

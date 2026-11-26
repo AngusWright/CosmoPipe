@@ -46,7 +46,7 @@ class LDACCat(object):
 
         if cat != None:
             # read tables from a catalogue on disk:
-            if type(cat) == type("a"):
+            if type(cat) == str:
                 hdulist = aif.open(cat)
 
                 for hdu in hdulist:
@@ -74,12 +74,12 @@ class LDACCat(object):
                              # 'OBJECTS' from catalogue 'a'
         """
 
-        result = None
-        for table in self.ldactables:
+        # Duplicate names resolve to the last matching table.
+        for table in reversed(self.ldactables):
             if table.hdu.name == tablename:
-                result = table
+                return table
 
-        return result
+        return None
 
     def __setitem__(self, name, table):
         """
@@ -109,12 +109,7 @@ class LDACCat(object):
         >>> c = a.tables()  # gives a list of table names in catalogue 'a'
         """
         
-        tablenames = []
-
-        for table in self.ldactables:
-            tablenames.append(table.hdu.name)
-
-        return tablenames
+        return [table.hdu.name for table in self.ldactables]
 
     def __iter__(self):
         return self.ldactables.__iter__()
@@ -125,7 +120,11 @@ class LDACCat(object):
         in this catalogue
         """
 
-        return tablename in self.tables()
+        for table in self.ldactables:
+            name = table.hdu.name
+            if name is tablename or name == tablename:
+                return True
+        return False
 
     def add_history(self, keyvalue):
         """
@@ -198,7 +197,11 @@ class LDACTable(object):
 
         # 'self.hdu.data' leads to an exception for an empty catalogue.
         # Hence we check for this first:
-        if self.hdu.size() == 0:
+        # Astropy exposes an integer; older PyFITS exposed a method.
+        size = self.hdu.size
+        if callable(size):
+            size = size()
+        if size == 0:
             return 0
         else:
             return len(self.hdu.data)
@@ -215,11 +218,11 @@ class LDACTable(object):
         if self.update == 1:
             self._update()
 
-        if type(key) == type(5) or \
-                type(key) == type(slice(5)):
+        keytype = type(key)
+        if keytype == int or keytype == slice:
             return self.hdu.data[key]
 
-        if type(key) == type("a"):
+        if keytype == str:
             # we need to deal with slices through vector keys
             # such as 'MAG_APER(2)'
             startind = key.find("(")
@@ -236,7 +239,7 @@ class LDACTable(object):
             else:
                 try:
                     res = self.hdu.data.field(key)
-                    if type(res[0]) == type(b'a'): 
+                    if type(res[0]) == bytes:
                         res = res.decode() 
                     return res 
                 except AttributeError:
@@ -260,7 +263,7 @@ class LDACTable(object):
         # sanity checks: the column name must be a string and
         # the value arrays length must match the table data
         # dimension:
-        if type(key) == type("a"):
+        if type(key) == str:
             # The first condition applies to an empty table:
             if self.hdu.data is None or len(val) == self.hdu.data.size:
                 # If necessary add a new column to the table
@@ -411,7 +414,11 @@ if __name__ == "__main__":
     except AttributeError:
         raise SyntaxError("invalid expression '%s'" % args.c.strip(";"))
     mask = condition(tab)
-    selected = sum(mask)
+    if type(mask) == numpy.ndarray and mask.ndim == 1 and mask.dtype == numpy.bool_:
+        selected = numpy.count_nonzero(mask)
+    else:
+        # Numeric/index expressions retain their original summation semantics.
+        selected = sum(mask)
     if selected == 0:
         raise ValueError("filter condition has no matching entries")
     print("selecting entries:   %d of %d" % (selected, len(mask)))

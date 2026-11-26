@@ -256,43 +256,16 @@ EOF
   _message "${BLU} - Done! ${DEF}\n"
   #}}}
   
-  #Install THELI LDAC tools {{{
-  _message "   >${RED} Installing THELI LDAC tools${DEF}"
-  cd ${RUNROOT}/INSTALL
-  if [ -f ${PACKROOT}/theli-1.6.1.tgz ]
-  then 
-    ln -s ${PACKROOT}/theli-1.6.1.tgz .
-  else 
-    wget -t 1 --connect-timeout 60 https://marvinweb.astro.uni-bonn.de/data_products/theli/theli-1.6.1.tgz > THELI_wget.log 2>&1 || _message "FAILED"
-  fi 
-  if [ -f theli-1.6.1.tgz ] 
-  then 
-    tar -xf theli-1.6.1.tgz >> THELI_install.log 2>&1
-    rm -f theli-1.6.1.tgz  >> THELI_install.log 2>&1
-    cd theli-1.6.1/pipesetup
-    #Test if there is an existing pipe_env file, from a previous installation
-    if [ -f pipe_env.bash.${MACHINE} ] 
-    then 
-      rm -f pipe_env.bash.${MACHINE}
-    fi 
-    # THELI predates C23 and GCC's -fno-common default.
-    cat > THELI_install.sh <<-EOF
-set -eo pipefail
-bash install.sh -m UPDATE
-source pipe_env.bash.${MACHINE}
-sed 's!#define __PIPEVERS__!#define __PIPEVERS__ "THELI Pipeline Version: 1.6.1"!' global_vers.h.raw > ../ldactools/library/global_vers.h
-make bin_dirs ldactools.make "CC=\${CC} -std=gnu89 -fcommon"
-test -x "\${PIPEBIN}/\${EXT}/ldacrenkey"
-test -x "\${PIPEBIN}/\${EXT}/ldacfilter"
-EOF
-    conda run -n "${CONDAPIPENAME}" bash THELI_install.sh >> "${RUNROOT}/INSTALL/THELI_install.log" 2>&1
-    _message "${BLU} - Done! ${DEF}\n"
-    cd ${RUNROOT}/INSTALL
-  else 
-      _message "${BLU} - ${RED}FAILED!${BLU} The theli-1.6.1.tgz tarball was not accessible, and was not in the PACKROOT directory.\n${DEF}\n"
-      _message "${BLU}   CosmoPipe requires LDAC tools to run, so you will need to rerun the installation once the tarball is placed in the PACKROOT directory:\n${DEF}${PACKROOT}\n"
-      exit 1 
-  fi 
+  #Install standalone LDAC tools {{{
+  _message "   >${RED} Installing standalone LDAC tools${DEF}"
+  conda run -n "${CONDAPIPENAME}" make -C "${PACKROOT}/ldactools_v1.6.1" install \
+    "BUILD_DIR=${RUNROOT}/INSTALL/ldactools_v1.6.1/build" \
+    "PREFIX=${RUNROOT}/INSTALL/ldactools_v1.6.1" \
+    "BINDIR=${RUNROOT}/INSTALL/theli-1.6.1/bin/${MACHINE}" \
+    "CFLAGS=-O3 -funroll-loops" > "${RUNROOT}/INSTALL/LDAC_install.log" 2>&1
+  test -x "${RUNROOT}/INSTALL/theli-1.6.1/bin/${MACHINE}/ldacrenkey"
+  test -x "${RUNROOT}/INSTALL/theli-1.6.1/bin/${MACHINE}/ldacfilter"
+  _message "${BLU} - Done! ${DEF}\n"
   #}}}
 
   #Copy IA model to the INSTALL directory {{{

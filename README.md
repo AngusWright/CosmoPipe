@@ -36,7 +36,7 @@ Do not edit or run individual steps from a generated pipeline script independent
 
 `compute_2SOM_nz_weights` retains the spec catalogues with their multiplicative
 `SOMweight` column in `DATAHEAD`. It also publishes new LDAC catalogues in
-`som_weight_wide_masked`, with `BV:WEIGHTNAME` zeroed for wide cells with no
+`som_weight_wide_gold`, with `BV:WEIGHTNAME` zeroed for wide cells with no
 positive transfer link to a deep cell containing positive total spectroscopic
 weight (`BV:CALIBWEIGHTNAME`). Partially supported wide cells retain their
 original weights and the existing full-column transfer normalisation. Use the
@@ -58,6 +58,81 @@ sample weights contribute zero to cell totals with a warning. A missing weight
 column name means unit weights; a misspelled or ambiguous column name is an
 error. The wrapper requires equally sized, non-empty input lists and unique
 spec catalogue basenames.
+
+### Transfer-function coverage plots
+
+Add `plot_transfer_function` immediately after `compute_transfer_function`.
+It reads every transfer matrix in `DATAHEAD` and publishes
+`<matrix-stem>_coverage.pdf` in `transfer_function_plots`, leaving the input
+matrices and `DATAHEAD` unchanged. Each summary shows paired-source counts
+and the number of linked cells on both the deep (matrix rows) and wide
+(matrix columns) sides, with supported fractions and totals. Grey denotes
+no transfer support; coverage refers to the paired sample, not the full
+training or photometric catalogues.
+
+Use the same `BV:DEEPSOM_DIM`, `BV:WIDESOM_DIM`, and `BV:NCLUSTER` as the
+computation step. With `NCLUSTER=Inf`, R uses kohonen SOM plotting on
+dimension-matched rectangular unit-ID grids; these are index layouts, not
+inferred trained SOM topologies. Finite clustering is displayed by group ID
+instead, since a transfer matrix alone cannot locate clusters on a SOM.
+
+### Nz demo processing diagnostics
+
+`pipelines/pipeline_Nz_demo.ini` includes the following diagnostics in its real
+Nz and simulation dz paths. File/column bookkeeping operations do not get
+separate figures; the existing `plot_nz`, `plot_dz_priors`, and
+`plot_transfer_function` cover their corresponding scientific products.
+
+| Processing function | Diagnostic function | Summary |
+| --- | --- | --- |
+| `construct_som` | `plot_construct_som` | Retained training occupancy/convergence/distances and per-feature codebook maps |
+| `assign_somcell` | `plot_assign_somcell` | Actual SOM unit occupancy, empty units, group counts and assignment availability |
+| `apply_noise_realisations` | `plot_apply_noise_realisations` | Full-pair flux moments, expected RMS and per-band before/after residuals |
+| `spatial_split` | `plot_spatial_split` | Retained/excluded footprints and full split source counts |
+| `assign_matching_label` / `_onsky` | `plot_assign_matching_label` / `_onsky` | Basis/target feature and label distributions, missing inherited labels |
+| `match_to_sims` | `plot_match_to_sims` | Stored match distances, neighbours/windows, source reuse and actual cloned feature/redshift pairs |
+| `add_prior_weights` | `plot_add_prior_weights` | PriorWeight distribution, magnitude/redshift dependence and reweighted n(z) |
+| `compute_2SOM_nz_weights` | `plot_compute_2SOM_nz_weights` | SOMweight factors, combined-weight n(z), effective sample size and wide-cell weight retention |
+| `decorrelate_nzbias` | `plot_nzbias_priors` | Input mean priors, decorrelated means, full covariance and correlation |
+
+Each new function has a matching `man/<function>.man.sh` and publishes
+multi-panel PDFs in a tracked `<diagnostic>_plots_<BV:DIAGNOSTIC_LABEL>` block.
+Set `DIAGNOSTIC_LABEL` to a non-empty letters/digits/underscores sample label;
+the demo supplies distinct labels for the real/simulated, deep/wide, run,
+shape and calibration contexts. Indexed filenames distinguish even equal
+basenames. All figures in a batch are rendered before replacing existing
+figures or publishing the block. Inputs and `DATAHEAD` are unchanged.
+The demo also renames transfer and aggregate dz plot blocks by context.
+
+Run these steps immediately after their producer, before aliases, selections
+or column trimming remove their inputs. Noise and spatial plots use the
+saved source blocks (`BV:NOISE_REFERENCEBLOCK` and `BV:SPLIT_REFERENCEBLOCK`)
+and producer-named realisation/bin sidecars. Save the source before production
+if it does not already exist in a block: `_replace_datahead` deletes superseded
+DATAHEAD files. The demo reuses its existing saved sources without extra copies.
+Matching plots need `match_base`; SOM assignment needs `SOMBLOCK`; calibration
+plots need `som_weight_wide`, `som_weight_wide_gold` and `som_weight_transfer`
+before those blocks are renamed.
+
+Shared R rendering uses `magicaxis`; SOM maps use kohonen on the **actual
+trained grid**, including its topology. Group-ID charts remain non-spatial.
+Catalogue column names are case-insensitive: returned columns retain the
+requested spelling so subsequent diagnostic lookups remain valid. Exact names
+take precedence; ambiguous case-insensitive matches fail explicitly.
+Missing optional training information is explicitly marked, not reconstructed.
+Correlation matrices use `helpRfuncs::plot_covcor`. Scatter/footprint displays
+are deterministically subsampled to 10,000 points, while occupations, moments,
+histograms and weights use the full input. Spatial plots unwrap RA and combine
+discarded regions because their original IDs are no longer stored. Noise RMS
+expectations account for the shared systematic gain without treating it as
+independent per-source noise.
+
+The calibration profile and effective sample size use
+`SOMweight * CALIBWEIGHTNAME`, matching `construct_nz`; blank weight names mean
+unit original weights. Unsupported wide cells must have exactly zero output
+weight, and other wide weights must remain unchanged within FITS precision.
+Missing weight values contribute zero with a warning. Undefined or zero-total
+profiles are labelled explicitly rather than normalised to fabricated curves.
 
 ### Plotting redshift-bias priors
 
@@ -88,6 +163,20 @@ are reported and skipped; incomplete or malformed priors fail explicitly.
 input blocks therefore retain separate tracked plot products. Direct calls to
 `scripts/plot_nz.R` can use `--output filename.png`; without this option, the
 original output location beside the input directory is retained.
+
+### Spatial subset selection
+
+`spatial_split` retains the requested grid and random split ordering. When
+`NSPLITKEEP` differs from `NSPLIT`, only splits containing **at least half the
+median source count of non-empty splits** are eligible. Empty splits do not
+lower that median. Selection is random among eligible splits, not biased
+towards the most populated ones, and fails explicitly if too few qualify.
+
+The rule applies to both catalogue and `--binsonly` output. In the latter,
+retained splits are numbered `1..NSPLITKEEP`, and sources in discarded splits
+receive zero. Keeping all splits bypasses this occupancy filter. The R script
+uses integer bin codes, one-pass occupation counts, direct ID remapping, and
+grouped row indices rather than repeatedly scanning the full catalogue.
 
 ## Repository layout
 
@@ -291,11 +380,14 @@ and scientific API smoke checks, and records the resolved environment in
 `INSTALL/source-revisions.txt`. Logs for each build and
 `INSTALL/compatibility_check.log` are kept under the run root. A full installation
 requires network access and can take considerable time.
-THELI's required LDAC utilities are built with the current Conda C compiler in
-GNU89 mode (`-fcommon`); unrelated THELI image-reduction programs are not built.
-If the legacy THELI download host is unavailable, place `theli-1.6.1.tgz` in the
-source checkout before running the installer. The installer prefers that local
-archive.
+The required LDAC utilities are bundled in `ldactools_v1.6.1` and built with
+the current Conda C compiler in GNU89 mode (`-fcommon`), preserving THELI 1.6.1's
+`-O3 -funroll-loops` optimisation. No THELI tarball, download, interactive
+setup, or image-reduction code is required. For compatibility with existing
+processing scripts, the binaries retain the legacy installation path
+`INSTALL/theli-1.6.1/bin/MACHINE`; only LDAC executables are installed there.
+Build files and licensing are kept under `INSTALL/ldactools_v1.6.1`, and the
+build log is `INSTALL/LDAC_install.log`.
 
 To repeat the installation checks in an existing environment:
 
@@ -324,6 +416,17 @@ python -m unittest discover -s tests -p 'test_installer.py'
 
 ## LDAC utilities
 
+The native LDAC executables can also be built and installed independently,
+without creating or modifying any Conda environment:
+
+```bash
+make -C ldactools_v1.6.1 -j4 CC=cc
+make -C ldactools_v1.6.1 install PREFIX=/path/to/ldactools
+```
+
+See [`ldactools_v1.6.1/README.md`](ldactools_v1.6.1/README.md) for provenance,
+licensing, out-of-tree builds, and installation options.
+
 `scripts/ldac_optimised.py` is an optional alternative to `scripts/ldac.py`.
 Existing callers continue to use the original. To opt in, use
 `import ldac_optimised as ldac` with `scripts/` on the Python import path.
@@ -345,6 +448,15 @@ scientific environment:
 python -m unittest discover -s tests -p test_ldac_optimised.py
 python tests/benchmark_ldac.py
 ```
+
+`scripts/ldacfilter.py` retains its standalone, embedded LDAC implementation.
+It uses the same catalogue-lookup improvements, supports both integer and
+legacy callable HDU sizes, and counts one-dimensional boolean masks with NumPy
+instead of a Python row loop. Numeric/index expressions retain their original
+summation behaviour. Filter expressions, CLI options, row ordering, FITS column
+formats, metadata, history recording, and deferred table rebuilds are unchanged.
+Run its regressions with `python -m unittest discover -s tests -p test_ldacfilter.py`
+in the scientific environment (including `tabeval`).
 
 ## Contributing
 

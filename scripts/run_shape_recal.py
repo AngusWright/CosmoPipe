@@ -15,7 +15,7 @@
 import os
 import time
 import argparse
-import ldac
+import ldac_optimised as ldac
 
 import numpy as np
 import pandas as pd 

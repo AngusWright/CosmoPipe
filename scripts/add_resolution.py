@@ -3,7 +3,7 @@
 # File Name : add_Resolution.py
 # Created By : awright
 # Creation Date : 30-05-2023
-# Last Modified : Fri 01 Sep 2023 08:05:53 AM UTC
+# Last Modified : Thu Nov 19 05:49:08 2026
 #
 #=========================================
 
@@ -13,7 +13,7 @@ import argparse
 
 import pandas as pd 
 import numpy as np
-import ldac 
+import ldac_optimised as ldac
 
 import statsmodels.api as sm
 import mcal_functions as mcf 

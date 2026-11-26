@@ -5,7 +5,7 @@
 # Description:         short python script to apply a c-correction
 # ----------------------------------------------------------------
 import sys
-import ldac
+import ldac_optimised as ldac
 import numpy as np
 from astropy.io import fits
 from argparse import ArgumentParser

@@ -9,7 +9,7 @@ import argparse
 
 import numpy as np
 import astropy.io.fits as fits
-import ldac
+import ldac_optimised as ldac
 from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
 
 # +++++++++++++++++++++++++++++ parser for command-line interfaces

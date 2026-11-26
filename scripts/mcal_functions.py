@@ -3,7 +3,7 @@
 # File Name : mcal_functions.py
 # Created By : awright
 # Creation Date : 25-05-2023
-# Last Modified : Thu 17 Jul 2025 11:32:55 AM CEST
+# Last Modified : Thu Nov 19 05:49:43 2026
 #
 #=========================================
 
@@ -14,7 +14,7 @@ import pandas as pd
 import statsmodels.api as sm 
 from astropy.io import fits
 from astropy.table import Table
-import ldac 
+import ldac_optimised as ldac
 import os
 import astropandas as apd
 

@@ -15,7 +15,7 @@
 import os
 import time
 import argparse
-import ldac
+import ldac_optimised as ldac
 import astropy.io.fits as aif
 from astropy.table import Table
 

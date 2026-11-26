@@ -1,7 +1,7 @@
 #
 import sys
 import numpy as np
-import ldac
+import ldac_optimised as ldac
 
 """This script takes an input LDAC catalogue
 """

@@ -22,7 +22,7 @@ import ldac_optimised
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--iterations", type=int, default=50000)
-    parser.add_argument("--rows", type=int, default=100000)
+    parser.add_argument("--rows", type=int, default=1000000)
     parser.add_argument("--repeat", type=int, default=5)
     args = parser.parse_args()
     if min(args.iterations, args.rows, args.repeat) < 1:

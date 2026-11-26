@@ -3,7 +3,7 @@
 # File Name : ldac_crossmask.sh
 # Created By : awright
 # Creation Date : 09-09-2025
-# Last Modified : Mon Nov  2 19:25:28 2026
+# Last Modified : Sun Nov 22 07:11:51 2026
 #
 #=========================================
 
@@ -29,7 +29,7 @@ do
   allout="${allout} ${output}"
 
   #Get the files that match this base name 
-  thesemasks="$thesemasks `echo ${allinputs} | sed 's/ /\n/g' | grep ${outbase}`"
+  thesemasks="$thesemasks `echo ${allinputs} | sed 's/ /\n/g' | grep ${outbase}_`"
   thesemasks=`echo ${thesemasks} | sed 's/ /\n/g' | sort | uniq ` 
   
   #Apply the mask to the mask base: 

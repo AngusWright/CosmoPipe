@@ -3,7 +3,7 @@
 # File Name : spatial_split.R
 # Created By : awright
 # Creation Date : 10-07-2023
-# Last Modified : Thu Nov 12 20:37:42 2026
+# Last Modified : Sun Nov 22 07:21:53 2026
 #
 #=========================================
 
@@ -33,7 +33,7 @@ while (length(inputs)!=0) {
     } else {
       key.ids<-1:length(inputs)
     }
-    input.cats<-inputs[key.ids[c(-1)]]
+    input.cats<-inputs[key.ids]
     inputs<-inputs[-(key.ids)]
     #/*fold*/}}}
   } else if (inputs[1]=='-b') { 

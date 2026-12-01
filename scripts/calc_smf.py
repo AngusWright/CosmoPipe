@@ -31,7 +31,6 @@ if __name__ == '__main__':
     parser.add_argument('--z_column', type=str, help='Redshift column', default='z_ANNZ_KV', required=True)
     parser.add_argument('--path', type=str, help='Path to npy files required for mass limit', required=True)
     parser.add_argument('--file', type=str, help='Input catalogue', default='fluxscale_fixed.fits', required=True)
-    # parser.add_argument('--compare_to_gama', type=bool, help='Plot comparison figures', nargs='?', default=False, const=True)
     parser.add_argument('--output_path', type=str, help='Output path', required=True)
     parser.add_argument('--output_name', type=str, help='Output name', required=True)
     parser.add_argument('--f_tomo', type=float, help='Fraction of galaxies in this bin', required=False, default=1.0)

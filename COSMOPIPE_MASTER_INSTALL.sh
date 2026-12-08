@@ -252,7 +252,7 @@ EOF
   then 
     rm -fr galselect
   fi
-  git clone https://github.com/jlvdb/galselect.git >> gitclone_output.log 2>&1
+  git clone https://github.com/AngusWright/galselect.git >> gitclone_output.log 2>&1
   _message "${BLU} - Done! ${DEF}\n"
   #}}}
   

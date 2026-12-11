@@ -3,7 +3,7 @@
 # File Name : convert_to_ldac.R
 # Created By : awright
 # Creation Date : 09-05-2023
-# Last Modified : Sat 03 Jun 2023 04:48:21 PM CEST
+# Last Modified : Thu Dec 10 21:16:52 2026
 #
 #=========================================
 
@@ -74,8 +74,18 @@ cat<-Rfits::Rfits_read_table(input,verbose=T,nrow=1e3,ext=which(extn=='OBJECTS')
 #Convert integer64 into integer (not handled by ldac) 
 cat(paste("Checking catalogue classes for int64\n"))
 classes<-unlist(lapply(cat,class))
+#Check if FIELD_POS exists and has values > 1, but FIELDS doesn't 
+bad_fpos<-FALSE
+if (all(extn!='FIELDS')) { 
+  if (any(colnames(cat)=='FIELD_POS')) { 
+    fpos<-Rfits::Rfits_read_table(input,verbose=T,ext=which(extn=='OBJECTS'),cols='FIELD_POS')$FIELD_POS
+    if (any(fpos>1)) { 
+      bad_fpos<-TRUE
+    }
+  }
+}
 #Check if there are any int64 cols, or if there is no FIELD_POS/SeqNr
-if (any(classes=="integer64") | !any(colnames(cat)=="FIELD_POS") | !any(colnames(cat)=="SeqNr")) {
+if (any(classes=="integer64") | !any(colnames(cat)=="FIELD_POS") | !any(colnames(cat)=="SeqNr") | bad_fpos) {
   cat(paste("Catalogue contains int64, or is missing FIELD_POS or SeqNr columns\n"))
   cat(paste("Reading full catalogue\n"))
   cat<-Rfits::Rfits_read_table(input,verbose=T,ext=which(extn=='OBJECTS'))
@@ -93,7 +103,10 @@ if (any(classes=="integer64") | !any(colnames(cat)=="FIELD_POS") | !any(colnames
   if (!any(colnames(cat)=="FIELD_POS")) {
     cat(paste("Adding FIELD_POS column\n"))
     cat$FIELD_POS<-as.integer(1)
-  }
+  } else if (bad_fpos) { 
+    cat(paste("Setting FIELD_POS column to 1, as FIELDS is missing\n"))
+    cat$FIELD_POS<-as.integer(1)
+  } 
   #Get the column types 
   cattypes<-get_types(cat)
   #use short int for the FIELD_POS
@@ -106,6 +119,10 @@ if (any(classes=="integer64") | !any(colnames(cat)=="FIELD_POS") | !any(colnames
   } else {
     cat(paste("Constructing new FIELDS table\n"))
     fields<-data.frame(OBJECT_POS=as.integer(1),OBJECT_COUNT=nrow(cat),CHANNEL_NR=as.integer(0),CHANNEL_NAME="I",SubNr=as.integer(1))
+    if (any(cat$FIELD_POS>1)) { 
+      warning("Catalogue has no FIELDS but has FIELD_POS with values > 1; resetting them to 1 to match the FIELDS table!")
+      cat$FIELD_POS<-as.integer(1)
+    }
   } 
   #Update the OBJECTS extension 
   if (any(oextn=='OBJECTS')) { 
@@ -152,6 +169,10 @@ if (any(classes=="integer64") | !any(colnames(cat)=="FIELD_POS") | !any(colnames
       #Construct the fields extension 
       cat(paste("Writing FIELDS catalogue to new extension:",length(extn)+1,"\n"))
       fields<-data.frame(OBJECT_POS=as.integer(1),OBJECT_COUNT=nrow(cat),CHANNEL_NR=as.integer(0),CHANNEL_NAME="I",SubNr=as.integer(1))
+      if (any(cat$FIELD_POS>1)) { 
+        warning("Catalogue has no FIELDS but has FIELD_POS with values > 1; resetting them to 1 to match the FIELDS table!")
+        cat$FIELD_POS<-as.integer(1)
+      }
       fcomms<-list(TCOMM1  = 'Starting position of field', TCOMM2  = 'Number of objects in field', TCOMM3  = 'Channel numbers', TCOMM4  = 'Channel name', TCOMM5  = 'Subset Number')
       #Get the data types
       cattypes<-get_types(fields)

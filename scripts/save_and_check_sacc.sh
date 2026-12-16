@@ -246,7 +246,7 @@ then
   --datavector_ee ${input_datavector_ee} \
   --datavector_ne ${input_datavector_ne} \
   --datavector_nn ${input_datavector_nn} \
-  --smfdatavector ${input_smfdatavector} \
+  --datavector_galobs ${input_smfdatavector} \
   --statistic @BV:STATISTIC@ \
   --mode @BV:MODES@ \
   --nzsource ${nz_source} \
@@ -273,13 +273,6 @@ then
   --ellmax_nn @BV:LMAXBANDPOWERSNN@ \
   --thetamin_nn @BV:THETAMINGT@ \
   --thetamax_nn @BV:THETAMAXGT@ \
-  --ntomo ${NTOMO} \
-  --nlens ${NLENS} \
-  --nobs ${NOBS} \
-  --neff_source ${neffsource} \
-  --neff_lens   ${nefflens} \
-  --neff_obs    ${neffobs} \
-  --sigmae ${cosmosis_sigmae} \
   --covariance ${input_covariance} \
   --outputfile @RUNROOT@/@STORAGEPATH@/@DATABLOCK@/mcmc_inp_@BV:STATISTIC@/MCMC_input_${non_linear_model} \
   --plotdir @RUNROOT@/@STORAGEPATH@/MCMC/input/@SURVEY@_@BLINDING@/@BV:BOLTZMAN@/@BV:STATISTIC@/plots/
@@ -290,7 +283,7 @@ then
   --datavector_ee ${input_datavector_ee} \
   --datavector_ne ${input_datavector_ne} \
   --datavector_nn ${input_datavector_nn} \
-  --smfdatavector ${input_smfdatavector} \
+  --datavector_galobs ${input_smfdatavector} \
   --statistic @BV:STATISTIC@ \
   --mode @BV:MODES@ \
   --nzsource ${nz_source} \
@@ -317,13 +310,6 @@ then
   --ellmax_nn @BV:LMAXBANDPOWERSNN@ \
   --thetamin_nn @BV:THETAMINGT@ \
   --thetamax_nn @BV:THETAMAXGT@ \
-  --ntomo ${NTOMO} \
-  --nlens ${NLENS} \
-  --nobs ${NOBS} \
-  --neff_source ${neffsource} \
-  --neff_lens   ${nefflens} \
-  --neff_obs    ${neffobs} \
-  --sigmae ${cosmosis_sigmae} \
   --covariance ${input_covariance_iterative} \
   --outputfile @RUNROOT@/@STORAGEPATH@/@DATABLOCK@/mcmc_inp_@BV:STATISTIC@/MCMC_input_${non_linear_model}${filename_extension} \
   --plotdir @RUNROOT@/@STORAGEPATH@/MCMC/input/@SURVEY@_@BLINDING@/@BV:BOLTZMAN@/@BV:STATISTIC@/plots/
@@ -335,7 +321,7 @@ else
       --datavector_ee ${input_datavector_E} \
       --datavector_ne ${input_datavector_ne} \
       --datavector_nn ${input_datavector_nn} \
-      --smfdatavector ${input_smfdatavector} \
+      --datavector_galobs ${input_smfdatavector} \
       --statistic @BV:STATISTIC@ \
       --mode @BV:MODES@ \
       --nzsource ${nz_source} \
@@ -362,13 +348,6 @@ else
       --ellmax_nn @BV:LMAXBANDPOWERSNN@ \
       --thetamin_nn @BV:THETAMINGT@ \
       --thetamax_nn @BV:THETAMAXGT@ \
-      --ntomo ${NTOMO} \
-      --nlens ${NLENS} \
-      --nobs ${NOBS} \
-      --neff_source ${neffsource} \
-      --neff_lens   ${nefflens} \
-      --neff_obs    ${neffobs} \
-      --sigmae ${cosmosis_sigmae} \
       --covariance ${input_covariance_E} \
       --outputfile @RUNROOT@/@STORAGEPATH@/@DATABLOCK@/mcmc_inp_xiE/MCMC_input_${non_linear_model} \
       --plotdir @RUNROOT@/@STORAGEPATH@/MCMC/input/@SURVEY@_@BLINDING@/@BV:BOLTZMAN@/@BV:STATISTIC@/plots/
@@ -377,7 +356,7 @@ else
     --datavector ${input_datavector_B} \
     --datavector_ne ${input_datavector_ne} \
     --datavector_nn ${input_datavector_nn} \
-    --smfdatavector ${input_smfdatavector} \
+    --datavector_galobs ${input_smfdatavector} \
     --statistic @BV:STATISTIC@ \
     --mode @BV:MODES@ \
     --nzsource ${nz_source} \
@@ -404,13 +383,6 @@ else
     --ellmax_nn @BV:LMAXBANDPOWERSNN@ \
     --thetamin_nn @BV:THETAMINGT@ \
     --thetamax_nn @BV:THETAMAXGT@ \
-    --ntomo ${NTOMO} \
-    --nlens ${NLENS} \
-    --nobs ${NOBS} \
-    --neff_source ${neffsource} \
-    --neff_lens   ${nefflens} \
-    --neff_obs    ${neffobs} \
-    --sigmae ${cosmosis_sigmae} \
     --covariance ${input_covariance_B} \
     --outputfile @RUNROOT@/@STORAGEPATH@/@DATABLOCK@/mcmc_inp_xiB/MCMC_input_${non_linear_model} \
     --plotdir @RUNROOT@/@STORAGEPATH@/MCMC/input/@SURVEY@_@BLINDING@/@BV:BOLTZMAN@/@BV:STATISTIC@/plots/

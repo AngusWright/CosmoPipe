@@ -100,18 +100,18 @@ def rebin(x,signal,weight,x_min,x_max,nbins):
 
 
 ##################################################################################
-### Making data vectors for Phase-1 real data
+### Making data vectors for real data
 
-parser = ArgumentParser(description='Construct an input cosebi data vector for cosmosis mcmc')
+parser = ArgumentParser(description='Construct an input data vector for cosmosis datavector and covariance input. Appends the individual files together and applies m-bias correction.')
 parser.add_argument("-i", "--inputfiles", dest="DataFiles",nargs='+',
-    help="Full Input file names", metavar="inputFile",required=True)
+    help="Full Input file names for datavectors. Give these in order.", metavar="inputFile",required=True)
 parser.add_argument("-s", "--statistic", dest="statistic", type=str, required=True, choices = ['cosebis','cosebis_dimless','psi_stats_gg','psi_stats_gm','bandpowers_ee','bandpowers_ne','bandpowers_nn','xipm','xipsf','xigpsf','gt','wt'],
-    help="2pt statistic, must be either cosebis, psi_stats, bandpowers, or xipm")
+    help="2pt statistic, must be either cosebis, cosebis_dimless, psi_stats_gg, psi_stats_gm, bandpowers_ee, bandpowers_ne,bandpowers_nn, xipm, xipsf, xigpsf, gt, wt")
 parser.add_argument("-m", "--mbias", dest="mbias",nargs='+',
     help="multiplicative bias per tomographic bin",required=True)
-parser.add_argument("-t", "--tomobins", dest="tomoBins",nargs='+',
-    help="tomographic bin limits",required=False, default=0)
-parser.add_argument("-l", "--lensbins", dest="lensBins",type=int,
+parser.add_argument("-t", "--sourcebins", dest="sourcebins",nargs='+',
+    help="number of source bins",required=False, default=0)
+parser.add_argument("-l", "--lensbins", dest="lensbins",type=int,
     help="number of lens bins",required=False, default=0)
 parser.add_argument("-o", "--outputfile", dest="outputFile",
     help="Full Output file name", metavar="outputFile",required=True)
@@ -126,15 +126,15 @@ if statistic == 'cosebis_dimless':
     statistic='cosebis'
     
 if statistic in ['bandpowers_ee', 'bandpowers_ne', 'cosebis', 'psi_stats_gm', 'xipm', 'gt']:
-    nBins_source = len(args.tomoBins)-1
-    tomoBins = [ str(i).replace(".","p") for i in args.tomoBins ]
+    nBins_source = len(args.sourcebins)-1
+    sourcebins = [ str(i).replace(".","p") for i in args.sourcebins ]
 
     ZBstr = {}
     for bin in range(nBins_source):
-        ZBstr[bin] = "ZB"+str(tomoBins[bin])+"t"+str(tomoBins[bin+1])
+        ZBstr[bin] = "ZB"+str(sourcebins[bin])+"t"+str(sourcebins[bin+1])
     
 if statistic in ['bandpowers_ne', 'bandpowers_nn', 'psi_stats_gm', 'psi_stats_gg', 'gt', 'wt']:
-    nBins_lens = args.lensBins
+    nBins_lens = args.lensbins
 
     LBstr = {}
     for bin in range(nBins_lens):
@@ -192,6 +192,9 @@ if statistic in ['bandpowers_nn', 'psi_stats_gg', 'wt']:
     #print(m_corr_clustering)
 
 # This is were the raw 2pt data is saved 
+# [MA] Why is this checking and matching? Would it not be easier to just ask the user to put things in order?
+# [MA] and then do thing for E and B modes separately? also this only works if the files are name in a certain way 
+# which might not be what we do.
 #print(args.DataFiles)
 input_files = []
 if statistic == 'cosebis':

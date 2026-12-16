@@ -168,7 +168,7 @@ do
       --inputfiles ${filelist}   \
       --statistic ${stat} \
       --mbias   ${biaslist}      \
-      --tomobins @BV:TOMOLIMS@  \
+      --sourcebins @BV:TOMOLIMS@  \
       --lensbins @BV:NLENSBINS@ \
       --outputfile  @RUNROOT@/@STORAGEPATH@/@DATABLOCK@/${stat}_vec_${patch}/combined_vector
     _message "@RED@ - Done! (`date +'%a %H:%M'`)@DEF@\n"
